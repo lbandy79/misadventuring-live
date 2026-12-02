@@ -167,6 +167,9 @@ export default function App() {
           <span>© {new Date().getFullYear()} The Misadventuring Party</span>
         </div>
         <NotifyForm />
+        <Link to="/casting" className="footer-crew-link">
+          Join the Crew: we're casting →
+        </Link>
       </footer>}
     </div>
   );
