@@ -12,7 +12,7 @@
  * bump those values.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Doodle } from '../components/Doodle';
 
 const FORM_PUBLIC_URL =
@@ -21,6 +21,16 @@ const FORM_EMBED_URL = `${FORM_PUBLIC_URL}?embedded=true`;
 
 export default function CastingPage() {
   const [loaded, setLoaded] = useState(false);
+
+  // Tab title for in-app navigation. Link previews come from the build-time
+  // dist/casting.html (routeMetaPages in platform/vite.config.ts): same title.
+  useEffect(() => {
+    const previous = document.title;
+    document.title = 'Casting Call: Soggy Bottom Pirates | The Misadventuring Party';
+    return () => {
+      document.title = previous;
+    };
+  }, []);
 
   return (
     <section className="page-card casting-page" aria-labelledby="casting-title">
