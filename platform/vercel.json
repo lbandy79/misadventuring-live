@@ -5,6 +5,7 @@
   "installCommand": "echo skip-platform-install",
   "framework": null,
   "rewrites": [
+    { "source": "/casting", "destination": "/casting.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

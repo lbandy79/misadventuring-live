@@ -9,7 +9,7 @@
  * `monster-of-the-week-epN.show.ts` with `era: 'past'`.
  *
  * No episode is scheduled after Episode Four (Oct 24, 2026); the next show
- * on the calendar is Green Oaks. Add `nextDate` + `venue` back once
+ * after it was Green Oaks (Nov 28, 2026), and nothing is dated since. Add `nextDate` + `venue` back once
  * Episode Five has a date.
  */
 import type { Show } from '../types/show.types';

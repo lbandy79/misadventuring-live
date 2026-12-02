@@ -177,6 +177,13 @@ export default function ShowsIndexPage() {
         </p>
       </header>
 
+      {upcoming.length === 0 && (
+        <>
+          <h2 className="section-title">Upcoming</h2>
+          <p className="section-empty">Next show coming soon. Watch our socials for the date.</p>
+        </>
+      )}
+
       {upcoming.length > 0 && (
         <>
           <h2 className="section-title">Upcoming</h2>

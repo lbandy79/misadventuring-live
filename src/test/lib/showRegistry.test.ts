@@ -13,28 +13,26 @@ import {
  * public URLs. These lock down the contract.
  */
 describe('getUpcomingShow', () => {
-  it('returns the soonest scheduled show', () => {
-    const upcoming = getUpcomingShow();
-    expect(upcoming).not.toBeNull();
-    expect(upcoming!.id).toBe('green-oaks');
-    expect(upcoming!.nextDate).toBe('2026-11-28');
+  // Dec 2026: Green Oaks has aired and no next show is dated yet, so the
+  // recap pages show "Next show coming soon". When a show gets a nextDate,
+  // flip this to assert it is returned.
+  it('returns null while no upcoming show has a date', () => {
+    expect(getUpcomingShow()).toBeNull();
   });
 
-  it('returns a show that is actually upcoming or live, never past', () => {
-    const upcoming = getUpcomingShow();
-    expect(['upcoming', 'live']).toContain(getShowEra(upcoming!));
+  it('ignores undated upcoming shows (MotW between episodes)', () => {
+    const undated = shows.filter((s) => getShowEra(s) === 'upcoming' && !s.nextDate);
+    expect(undated.length).toBeGreaterThan(0);
+    expect(undated).not.toContain(getUpcomingShow());
   });
 
-  it('carries the fields the sticky note renders', () => {
-    const upcoming = getUpcomingShow()!;
+  it('only ever returns a dated show that is upcoming or live, never past', () => {
+    const upcoming = getUpcomingShow();
+    if (!upcoming) return;
+    expect(['upcoming', 'live']).toContain(getShowEra(upcoming));
     expect(upcoming.nextDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(upcoming.venue).toBeTruthy();
     expect(upcoming.description).toBeTruthy();
-  });
-
-  it('never beats a dated show with an undated one', () => {
-    const dated = getUpcomingShow()!;
-    expect(dated.nextDate).toBeDefined();
   });
 });
 
@@ -42,6 +40,17 @@ describe('show registry integrity', () => {
   it('has no duplicate show ids', () => {
     const ids = shows.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('registers Green Oaks as a past show with its YouTube recap', () => {
+    const go = getShow('green-oaks');
+    expect(go).toBeDefined();
+    expect(getShowEra(go!)).toBe('past');
+    expect(go!.nextDate).toBeUndefined();
+    expect(go!.recap).toMatchObject({
+      kind: 'external',
+      url: 'https://www.youtube.com/watch?v=Gwi1Xvx_A_4',
+    });
   });
 
   it('registers Episode Four as a past show with a recap pointer', () => {

@@ -7,7 +7,7 @@ Rules and reference for every Claude Code session in this repo. Read this first,
 1. **Plan before multi-file changes.** Explain the plan and wait for approval before editing more than one file.
 2. **Stay in scope.** Do not refactor, rename, or "clean up" code outside the task. Log it in `docs/ARCHITECTURE.md` under "Known mess" instead.
 3. **One feature per branch.** Every change gets a Vercel preview deploy and gets checked there before merging.
-4. **Show-day freeze.** No production deploys in the 48 hours before a live show except fixes Luke approves. Next show: Green Oaks, Nov 28, 2026.
+4. **Show-day freeze.** No production deploys in the 48 hours before a live show except fixes Luke approves. Next show: none announced yet (last show: Green Oaks, Nov 28, 2026).
 5. **Build must pass.** Run the build before declaring anything done.
 6. **Update the docs.** When a task changes structure, update this file or `docs/ARCHITECTURE.md` in the same branch.
 

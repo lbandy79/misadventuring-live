@@ -34,8 +34,8 @@ function recapHrefFor(show: Show): string | null {
 }
 
 const LATEST_RECAP = {
-  showName: 'Monster of the Week — Episode Four',
-  href: 'https://www.youtube.com/watch?v=qQd9iDZdzwo',
+  showName: 'Green Oaks',
+  href: 'https://www.youtube.com/watch?v=Gwi1Xvx_A_4',
 };
 
 /**
@@ -128,12 +128,18 @@ function SocialIcon({ icon }: { icon: (typeof SOCIAL_LINKS)[number]['icon'] }) {
       );
   }
 }
-const NEXT_SHOW = {
-  showName: 'Green Oaks',
-  tagline: 'Welcome to your new home.',
-  dateLabel: 'November 28',
-  href: '/shows/green-oaks',
-};
+/**
+ * Hero "next show" pointer. `null` = nothing announced yet, which renders
+ * "Next show coming soon". Shape when set:
+ *   { showName: 'Green Oaks', tagline: 'Welcome to your new home.',
+ *     dateLabel: 'November 28', href: '/shows/green-oaks' }
+ */
+const NEXT_SHOW: {
+  showName: string;
+  tagline?: string;
+  dateLabel: string;
+  href: string;
+} | null = null;
 
 export default function LandingPage() {
   const { allShows } = useShow();
@@ -168,13 +174,22 @@ export default function LandingPage() {
               Watch the recap →
             </a>
           </p>
-          <p className="hero-now-next-line">
-            <strong>Coming {NEXT_SHOW.dateLabel}:</strong> {NEXT_SHOW.showName}.{' '}
-            {NEXT_SHOW.tagline && <>{NEXT_SHOW.tagline}{' '}</>}
-            <Link to={NEXT_SHOW.href} className="hero-inline-cta">
-              See what's coming →
-            </Link>
-          </p>
+          {NEXT_SHOW ? (
+            <p className="hero-now-next-line">
+              <strong>Coming {NEXT_SHOW.dateLabel}:</strong> {NEXT_SHOW.showName}.{' '}
+              {NEXT_SHOW.tagline && <>{NEXT_SHOW.tagline}{' '}</>}
+              <Link to={NEXT_SHOW.href} className="hero-inline-cta">
+                See what's coming →
+              </Link>
+            </p>
+          ) : (
+            <p className="hero-now-next-line">
+              <strong>Next show:</strong> coming soon.{' '}
+              <a href="#follow-the-party" className="hero-inline-cta">
+                Follow the party for the date →
+              </a>
+            </p>
+          )}
         </div>
 
         <p className="hero-lede">
@@ -232,6 +247,21 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="casting-callout paper-card tape-strip tilt-r" aria-labelledby="casting-callout-title">
+        <p className="typewriter-label">Casting call · Orlando</p>
+        <h2 id="casting-callout-title" className="casting-callout-title">
+          Soggy Bottom Pirates needs a crew.
+        </h2>
+        <p>
+          One shared world, the Milky Bowl, and small rotating crews of local
+          actors. If you can play nice, play loud, and lose gracefully to a d20,
+          we want to hear from you.
+        </p>
+        <Link to="/casting" className="hero-inline-cta">
+          Apply to join the crew →
+        </Link>
+      </section>
+
       <section className="how-it-works">
         <h2>How it works</h2>
         <ol className="steps">
@@ -259,9 +289,11 @@ export default function LandingPage() {
         </ol>
       </section>
 
-      {upcomingShows.length > 0 && (
-        <section>
-          <h2 className="section-title">Next show</h2>
+      <section>
+        <h2 className="section-title">Next show</h2>
+        {upcomingShows.length === 0 ? (
+          <p className="section-empty">Next show coming soon. The date drops on our socials first.</p>
+        ) : (
           <div className="show-grid">
             {upcomingShows.map((s) => {
               const dateLabel = s.nextDate
@@ -279,8 +311,8 @@ export default function LandingPage() {
               );
             })}
           </div>
-        </section>
-      )}
+        )}
+      </section>
 
       <section>
         <h2 className="section-title">Past shows</h2>
@@ -324,7 +356,7 @@ export default function LandingPage() {
         )}
       </section>
 
-      <section className="follow-party">
+      <section className="follow-party" id="follow-the-party">
         <h2 className="section-title">Follow the party</h2>
         <p className="follow-party-lede">
           The next show date drops here first — plus clips, recaps, and
