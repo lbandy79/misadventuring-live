@@ -7,12 +7,19 @@
  * new-tab fallback for anyone whose browser blocks third-party frames.
  *
  * The iframe is cross-origin, so its real height can't be measured. The
- * height in index.css (.casting-form-frame) is sized to the 15-question form
- * so it never scrolls inside the page; if questions are added to the form,
- * bump those values.
+ * heights in index.css (.casting-form-frame) are measured per breakpoint
+ * against the 15-question form so it never scrolls inside the page; if
+ * questions are added to the form, re-measure and bump those values.
+ *
+ * Submit detection: the frame fires `load` once for the form, again when
+ * Google swaps in the thank-you screen, and again if they tap "Submit
+ * another response". So even-numbered loads are the thank-you screen: the
+ * frame shrinks to fit it and the page scrolls back up so nobody is left
+ * staring at blank paper. (Single-page form; a multi-section form would
+ * also reload between sections and break this.)
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Doodle } from '../components/Doodle';
 
 const FORM_PUBLIC_URL =
@@ -21,6 +28,19 @@ const FORM_EMBED_URL = `${FORM_PUBLIC_URL}?embedded=true`;
 
 export default function CastingPage() {
   const [loaded, setLoaded] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const loadCount = useRef(0);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  function handleFrameLoad() {
+    loadCount.current += 1;
+    setLoaded(true);
+    const isThankYou = loadCount.current % 2 === 0;
+    setSubmitted(isThankYou);
+    if (isThankYou) {
+      wrapRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  }
 
   // Tab title for in-app navigation. Link previews come from the build-time
   // dist/casting.html (routeMetaPages in platform/vite.config.ts): same title.
@@ -34,7 +54,7 @@ export default function CastingPage() {
 
   return (
     <section className="page-card casting-page" aria-labelledby="casting-title">
-      <Doodle name="shipwreck" top="-28px" right="-24px" rotation={10} opacity={0.5} width="120px" />
+      <Doodle name="shipwreck" top="-28px" right="-6px" rotation={10} opacity={0.5} width="120px" />
 
       <p className="typewriter-label casting-eyebrow">Casting call · Orlando</p>
       <h1 id="casting-title">Join the crew of Soggy Bottom Pirates</h1>
@@ -69,18 +89,17 @@ export default function CastingPage() {
         </a>
       </p>
 
-      <div className="casting-form-wrap">
-        {!loaded && (
-          <p className="casting-form-loading" role="status">
-            Loading the application form…
-          </p>
-        )}
+      <div className="casting-form-wrap" ref={wrapRef}>
+        <p className={loaded ? 'visually-hidden' : 'casting-form-loading'} role="status">
+          {!loaded && 'Loading the application form…'}
+          {submitted && 'Application sent. Thanks for auditioning!'}
+        </p>
         <iframe
           src={FORM_EMBED_URL}
           title="Soggy Bottom Pirates casting application form"
-          className="casting-form-frame"
+          className={`casting-form-frame${submitted ? ' is-submitted' : ''}`}
           loading="lazy"
-          onLoad={() => setLoaded(true)}
+          onLoad={handleFrameLoad}
         >
           Loading…
         </iframe>
