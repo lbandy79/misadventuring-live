@@ -91,18 +91,18 @@ export function getPastShows(): Show[] {
  * The next show on the calendar — the one every marketing surface should
  * point at, however old the page doing the pointing is.
  *
- * Soonest `nextDate` wins; entries without a date sort last so a scheduled
- * show always beats an undated one. Returns null when nothing is scheduled,
- * in which case callers should render no "coming next" pitch at all.
+ * Soonest `nextDate` wins. Only dated shows count: an undated 'upcoming'
+ * entry (e.g. MotW between episodes) is not "the next show", same rule as
+ * the landing page and /shows lists. Returns null when nothing is
+ * scheduled, in which case callers render a "Next show coming soon" note.
  *
  * This is the single source of truth: update `nextDate` on the rolling show
  * entry and every recap page follows automatically.
  */
 export function getUpcomingShow(): Show | null {
-  const UNDATED = '9999-12-31';
   const [soonest] = getReservableShows()
-    .slice()
-    .sort((a, b) => (a.nextDate ?? UNDATED).localeCompare(b.nextDate ?? UNDATED));
+    .filter((s): s is Show & { nextDate: string } => !!s.nextDate)
+    .sort((a, b) => a.nextDate.localeCompare(b.nextDate));
   return soonest ?? null;
 }
 
