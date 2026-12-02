@@ -45,6 +45,7 @@ import SbpLabsPage from './pages/labs/SbpLabsPage';
 import SbpCharacterWizardPage from './pages/labs/SbpCharacterWizardPage';
 import SbpCharacterSheetPage from './pages/labs/SbpCharacterSheetPage';
 import JoinRedirectPage from './pages/JoinRedirectPage';
+import CastingPage from './pages/CastingPage';
 import { PhoneScreenPage } from './features/big-screen';
 
 export default function App() {
@@ -98,6 +99,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/shows" element={<ShowsIndexPage />} />
+            {/* Public casting call: SBP West Marches crews (Google Form embed) */}
+            <Route path="/casting" element={<CastingPage />} />
             <Route path="/shows/:showId" element={<ShowPage />} />
             <Route path="/shows/:showId/audience" element={<AudiencePage />} />
             {/* Canonical recap URL */}

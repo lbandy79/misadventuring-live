@@ -598,6 +598,78 @@ textarea:focus-visible {
   color: var(--ink-black);
 }
 
+/* ── Casting call (homepage callout + /casting) ──────────────────── */
+.casting-callout {
+  max-width: 880px;
+  margin: 0 auto 2.5rem;
+  padding: 1.25rem 1.25rem 1.4rem;
+}
+.casting-callout-title {
+  font-family: var(--font-marker);
+  font-weight: 400;
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+  line-height: 1.15;
+  margin: 0.25rem 0 0.5rem;
+  color: var(--ink-black);
+}
+.casting-callout p {
+  margin: 0 0 0.9rem;
+  color: var(--ink-black);
+}
+.casting-eyebrow { margin: 0 0 0.4rem; }
+.casting-intro p {
+  max-width: 62ch;
+  color: var(--ink-black);
+}
+.casting-fallback {
+  margin: 1.25rem 0;
+  color: var(--ink-black);
+}
+.casting-form-wrap {
+  position: relative;
+  margin: 0 -0.5rem;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+}
+.casting-form-loading {
+  position: absolute;
+  top: 1.5rem;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-type);
+  color: var(--ink-black);
+}
+/* Cross-origin frame: height can't be measured, so it is sized to the
+   15-question form (taller on phones, where answers wrap). Generous on
+   purpose; an inner scrollbar is worse than blank space after Submit. */
+.casting-form-frame {
+  display: block;
+  width: 100%;
+  height: 5200px;
+  border: 0;
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+@media (min-width: 640px) {
+  .casting-form-wrap { margin: 0; }
+  .casting-form-frame { height: 4500px; }
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .how-it-works {
   margin: 2.5rem 0 2rem;
 }

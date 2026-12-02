@@ -232,6 +232,21 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="casting-callout paper-card tape-strip tilt-r" aria-labelledby="casting-callout-title">
+        <p className="typewriter-label">Casting call · Orlando</p>
+        <h2 id="casting-callout-title" className="casting-callout-title">
+          Soggy Bottom Pirates needs a crew.
+        </h2>
+        <p>
+          One shared world, the Milky Bowl, and small rotating crews of local
+          actors. If you can play nice, play loud, and lose gracefully to a d20,
+          we want to hear from you.
+        </p>
+        <Link to="/casting" className="hero-inline-cta">
+          Apply to join the crew →
+        </Link>
+      </section>
+
       <section className="how-it-works">
         <h2>How it works</h2>
         <ol className="steps">
