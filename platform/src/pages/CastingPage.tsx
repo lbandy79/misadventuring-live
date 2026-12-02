@@ -44,14 +44,16 @@ export default function CastingPage() {
           bonus, not a must.
         </p>
         <p>
-          Fill out the form below and we'll be in touch. It takes about ten
+          Fill out the form below and we'll be in touch. It takes about eight
           minutes.
         </p>
       </div>
 
       <p className="casting-fallback">
-        Form not showing up, or rather fill it out full screen?{' '}
-        <a href={FORM_PUBLIC_URL} target="_blank" rel="noopener noreferrer" className="hero-inline-cta">
+        Form not showing up, or rather fill it out full screen?
+      </p>
+      <p className="casting-fallback-action">
+        <a href={FORM_PUBLIC_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary">
           Open the form in a new tab
           <span className="visually-hidden"> (opens in a new tab)</span>
         </a>

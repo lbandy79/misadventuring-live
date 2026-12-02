@@ -622,9 +622,11 @@ textarea:focus-visible {
   color: var(--ink-black);
 }
 .casting-fallback {
-  margin: 1.25rem 0;
+  margin: 1.25rem 0 0.6rem;
   color: var(--ink-black);
 }
+.casting-fallback-action { margin: 0 0 1.5rem; }
+.casting-fallback-action .btn-secondary { min-height: 44px; }
 .casting-form-wrap {
   position: relative;
   margin: 0 -0.5rem;
