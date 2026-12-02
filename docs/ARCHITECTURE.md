@@ -43,7 +43,7 @@ Gates below are client-side page checks. The real access control is the Firestor
 |---|---|---|---|
 | `/` | `LandingPage` | public | none (constants in file) |
 | `/shows` | `ShowsIndexPage` | public | none (show registry) |
-| `/casting` | `CastingPage` | public | none (embeds the SBP casting Google Form in an iframe) |
+| `/casting` | `CastingPage` | public | none (embeds the SBP casting Google Form in an iframe). Link preview comes from build-time `dist/casting.html` (`routeMetaPages` in `platform/vite.config.ts`, rewrite in `platform/vercel.json`) |
 | `/shows/:showId` | `ShowPage` | public | system JSON |
 | `/shows/:showId/audience` | `AudiencePage` | public | via `@mtp/lib` |
 | `/shows/:showId/join` | `NpcCreationPage` | public, anonymous auth | `npcs`, `npc-world-votes`, `beats`, `audience-profiles`, `magic-tokens` |
