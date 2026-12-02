@@ -245,7 +245,7 @@ export default function RecapPage() {
           the registry so even the oldest recap advertises the real next show. */}
       <section className="recap-section recap-next-section">
         {config.next && <WhatHappenedNextStickyNote next={config.next} />}
-        {upcomingShow && <UpcomingShowStickyNote show={upcomingShow} />}
+        <UpcomingShowStickyNote show={upcomingShow} />
       </section>
 
       <AboutPageFooter />

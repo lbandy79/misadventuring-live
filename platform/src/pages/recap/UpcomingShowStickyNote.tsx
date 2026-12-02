@@ -7,6 +7,9 @@
  * first-time visitor when the next show is. Rolling `nextDate` forward on the
  * upcoming show entry updates every recap page at once.
  *
+ * `show` is null when nothing is dated yet; the note then says "Next show
+ * coming soon" and points at the footer email signup on the same page.
+ *
  * Pairs with `WhatHappenedNextStickyNote`, which chains to the episode that
  * historically followed this one.
  */
@@ -16,10 +19,28 @@ import type { Show } from '@mtp/lib';
 import { formatShowDate } from './formatShowDate';
 
 interface UpcomingShowStickyNoteProps {
-  show: Show;
+  show: Show | null;
 }
 
 export default function UpcomingShowStickyNote({ show }: UpcomingShowStickyNoteProps) {
+  if (!show) {
+    return (
+      <aside className="recap-sticky recap-sticky-upcoming" aria-labelledby="recap-upcoming-title">
+        <div className="recap-sticky-clip" aria-hidden />
+        <p className="recap-sticky-eyebrow">Coming Next</p>
+        <h2 id="recap-upcoming-title" className="recap-sticky-heading">
+          Next show coming soon
+        </h2>
+        <p className="recap-sticky-body">
+          No date yet. We're cooking up the next one. Drop your email below and you'll hear it first.
+        </p>
+        <a href="#footer-email" className="recap-sticky-cta">
+          Get show updates →
+        </a>
+      </aside>
+    );
+  }
+
   return (
     <aside className="recap-sticky recap-sticky-upcoming" aria-labelledby="recap-upcoming-title">
       <div className="recap-sticky-clip" aria-hidden />
