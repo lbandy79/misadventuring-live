@@ -44,7 +44,7 @@ export default function CastingPage() {
           bonus, not a must.
         </p>
         <p>
-          Fill out the form below and we'll be in touch. It takes about eight
+          Fill out the form below and we'll be in touch. It takes about five
           minutes.
         </p>
       </div>
