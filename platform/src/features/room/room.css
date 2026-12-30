@@ -1,0 +1,105 @@
+/* The room: guest, player and GM phones. Tokens come from paper.css; only
+   layout lives here. Tap targets are 44px+ and inputs 16px+ so iOS doesn't zoom. */
+
+.room { max-width: 34rem; margin: 0 auto; padding: 1rem; font-size: 1.05rem; line-height: 1.45; }
+.room-title { font-family: var(--font-display); font-weight: 400; overflow-wrap: anywhere; }
+.room-tap { min-height: 48px; }
+.room-note { min-height: 1.45em; }
+.room-error { color: var(--ink-red); font-weight: 700; }
+.room-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0.5rem 0; }
+
+.room-field { display: block; margin: 0 0 1.1rem; }
+.room-field > label,
+.room-field > span { display: block; margin-bottom: 0.3rem; font-weight: 700; }
+.room-field input,
+.room-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--ink-black);
+  background: var(--paper-warm);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+}
+.room-field select + input { margin-top: 0.5rem; }
+
+/* Guest card */
+.room-who { font-size: 1.15rem; margin-top: 0; }
+.room .room-label { font-family: var(--font-type); font-size: 1rem; margin: 1.25rem 0 0.25rem; }
+.room-line { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.room-secret { margin-top: 1.25rem; padding: 0 1rem 1rem; border: 2px dashed var(--ink-black); border-radius: 4px; }
+.room-secret--proven { border-style: solid; border-width: 4px; }
+.room-proven { margin: 0.75rem 0 0; font-family: var(--font-display); font-size: 1.3rem; }
+.room-rule { font-style: italic; }
+
+/* Lists */
+.room-list,
+.room-queue { list-style: none; margin: 0 0 1rem; padding: 0; }
+.room-list li,
+.room-queue li { padding: 0.75rem 0; border-top: 1px solid var(--paper-line); overflow-wrap: anywhere; }
+.room-list strong,
+.room-queue strong { font-size: 1.2rem; }
+.room-list span,
+.room-queue li > span { display: block; }
+.room-flag { padding: 0 0.4rem; font-style: normal; font-weight: 700; border: 2px solid var(--ink-red); color: var(--ink-red); }
+
+/* GM controls */
+.room-switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 56px;
+  margin: 0.5rem 0;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-black);
+  background: var(--paper-warm);
+  border: 2px solid var(--ink-black);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.room-switch[aria-checked='true'],
+.room-switch[aria-pressed='true'] { color: var(--accent-ink); background: var(--accent); }
+.room-switch strong { white-space: nowrap; }
+.room-big { margin-top: 1.5rem; }
+.room summary { min-height: 44px; display: flex; align-items: center; font-family: var(--font-marker); font-size: 1.3rem; cursor: pointer; }
+.room summary::after { content: '+'; margin-left: auto; }
+.room details[open] > summary::after { content: '−'; }
+
+/* The big moment */
+.room-moment__title { font-family: var(--font-display); }
+.room-moment__piece { font-size: 1.3rem; overflow-wrap: anywhere; }
+.room-moment--full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  text-align: center;
+  color: var(--paper-warm);
+  background: var(--ink-black);
+}
+.room-moment--full .room-moment__piece { font-size: clamp(1.8rem, 9vw, 3rem); line-height: 1.2; }
+@media (prefers-reduced-motion: no-preference) {
+  .room-moment--full { animation: room-moment-in 0.6s ease-out; }
+}
+@keyframes room-moment-in { from { opacity: 0; } }
+
+/* Paper deck */
+.room-print { display: none; }
+@media print {
+  .room-screen-only { display: none; }
+  .room { max-width: none; padding: 0; }
+  .room-print { display: grid; grid-template-columns: 1fr 1fr; }
+  .room-print__card { break-inside: avoid; padding: 0.5cm; border: 1px dashed #000; font-size: 11pt; }
+  .room-print__card p { margin: 0 0 0.3cm; }
+  .room-print__number { font-family: var(--font-display); font-size: 18pt; }
+}

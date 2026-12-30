@@ -603,6 +603,77 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ── The room (guests' locals, src/lib/locals) ───────────────────
+    // Guests make a local; the GM approves it, which puts it on the
+    // players' list and deals it one secret. Doc ids are {showId}__{uid},
+    // so a phone gets one local per show and can find its own secret.
+    function ownsLocal(localId) {
+      return isSignedIn() && localId.matches('[^_]+__' + request.auth.uid);
+    }
+    function shortText(value, max) {
+      return value is string && value.size() >= 1 && value.size() <= max;
+    }
+
+    // What guests may read (dropdowns, copy) and tonight's switches.
+    match /locals-shows/{showId} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+    match /locals-live/{showId} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    // Every secret, and who holds which. Never readable by guests or cast.
+    match /locals-decks/{showId} {
+      allow read, write: if isAdmin();
+    }
+    match /locals-ledger/{showId} {
+      allow read, write: if isAdmin();
+    }
+
+    // A guest's own local, want included. New ones only while the doors are
+    // open. Once sent it is locked, so the text can't change between the GM
+    // reading it and letting it in. One that was sent back can be tried
+    // again at any time.
+    match /locals/{localId} {
+      function validLocal() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+            'showId', 'ownerUid', 'name', 'species', 'job', 'want', 'status', 'createdAt'])
+          && d.showId is string
+          && localId == d.showId + '__' + request.auth.uid
+          && d.ownerUid == request.auth.uid
+          && shortText(d.name, 40)
+          && shortText(d.species, 40)
+          && shortText(d.job, 60)
+          && shortText(d.want, 120)
+          && d.status == 'pending'
+          && d.createdAt is number;
+      }
+      function doorsOpen(showId) {
+        return get(/databases/$(database)/documents/locals-live/$(showId)).data.doorsOpen == true;
+      }
+      allow get: if isAdmin() || ownsLocal(localId);
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin()
+        || (ownsLocal(localId) && validLocal() && doorsOpen(request.resource.data.showId));
+      allow update: if isAdmin()
+        || (ownsLocal(localId) && validLocal() && resource.data.status == 'returned');
+    }
+
+    // The players' list: approved names only, no wants and no secrets.
+    match /locals-list/{localId} {
+      allow read: if isCast() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // The one secret dealt to a local.
+    match /locals-secrets/{localId} {
+      allow get: if isAdmin() || ownsLocal(localId);
+      allow list, write: if isAdmin();
+    }
+
     // Default deny — anything not matched above is locked.
     match /{document=**} {
       allow read, write: if false;

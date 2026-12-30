@@ -1,0 +1,34 @@
+{
+  "show": {
+    "showName": "Night at the Harbor Market",
+    "title": "Who are you tonight?",
+    "intro": "The harbor market is open late, and everybody here knows something. Make yourself a local.",
+    "rule": "If a player helps you with your want, or makes you believe they will, tell them your secret.",
+    "species": ["Human", "Gull", "Large crab"],
+    "jobs": ["Fishmonger", "Lamp lighter", "Night guard", "Tea seller"],
+    "wants": ["A quiet night", "One big tip", "Somebody to remember my name"],
+    "accent": "#00698f",
+    "accentInk": "#ffffff"
+  },
+  "deck": {
+    "clues": [
+      { "id": "who", "label": "Who took the bell" },
+      { "id": "where", "label": "Where it is hidden" }
+    ],
+    "secrets": [
+      { "id": "1", "text": "You saw the mayor carrying something heavy under a coat.", "isTrue": true, "clue": "who" },
+      { "id": "2", "text": "Someone paid you not to look inside the bait shed.", "isTrue": true, "clue": "where" },
+      { "id": "3", "text": "You lit the lamps by the bait shed. Somebody put them out again.", "isTrue": true, "clue": "where", "job": "Lamp lighter" },
+      { "id": "4", "text": "The bell was never real. You'd swear to it.", "isTrue": false },
+      { "id": "5", "text": "You have been selling the same fish for three days.", "isTrue": true }
+    ],
+    "moments": [
+      {
+        "id": "bell",
+        "label": "The bell rings",
+        "title": "You hear the bell.",
+        "pieces": ["It is under the water.", "It is right behind you.", "It rings your name."]
+      }
+    ]
+  }
+}
