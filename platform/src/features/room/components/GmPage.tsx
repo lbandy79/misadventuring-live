@@ -5,8 +5,10 @@ import {
   addLocalByHand,
   approveLocals,
   carriesClue,
+  clearAsk,
   clearMoment,
   countHolders,
+  findApproach,
   fireMoment,
   isProven,
   isWriteIn,
@@ -14,11 +16,14 @@ import {
   setClueProven,
   setSecretProven,
   setSwitch,
+  subscribeToAsks,
   subscribeToDeck,
   subscribeToLedger,
   subscribeToLive,
   subscribeToLocals,
   subscribeToShow,
+  type Ask,
+  type AskState,
   type Local,
   type LocalsDeck,
   type LocalsLedger,
@@ -57,6 +62,11 @@ function Console() {
   const live = useSubscription<LocalsLive>((ok, no) => subscribeToLive(showId, ok, no), [showId]);
   const ledger = useSubscription<LocalsLedger>((ok, no) => subscribeToLedger(showId, ok, no), [showId]);
   const locals = useSubscription<Local[]>((ok, no) => subscribeToLocals(showId, ok, no), [showId]);
+  const byPhone = !!show.value?.approaches?.length;
+  const asks = useSubscription<Ask[]>(
+    byPhone ? (ok, no) => subscribeToAsks(showId, ok, no) : null,
+    [showId, byPhone],
+  );
 
   const run: Run = async (action) => {
     if (busy) return;
@@ -93,8 +103,9 @@ function Console() {
         {file && (
           <>
             <Door {...{ showId, show: file.show, live: live.value, locals: locals.value, busy, run }} />
-            <Table {...{ showId, live: live.value, deck: file.deck, ledger: ledger.value, busy, run }} />
-            <Roster {...{ showId, deck: file.deck, ledger: ledger.value, locals: locals.value, busy, run }} />
+            <Table {...{ showId, live: live.value, deck: file.deck, ledger: ledger.value, byPhone, busy, run }} />
+            {byPhone && <Asks {...{ show: file.show, asks: asks.value ?? [], failed: asks.failed, locals: locals.value, busy, run }} />}
+            <Roster {...{ showId, deck: file.deck, ledger: ledger.value, locals: locals.value, asks: asks.value ?? [], busy, run }} />
             <NoPhone showId={showId} show={file.show} />
           </>
         )}
@@ -176,8 +187,8 @@ function Answer({ label, value, options }: { label: string; value: string; optio
   );
 }
 
-function Table({ showId, live, deck, ledger, busy, run }: {
-  showId: string; live: LocalsLive; deck: LocalsDeck; ledger: LocalsLedger; busy: boolean; run: Run;
+function Table({ showId, live, deck, ledger, byPhone, busy, run }: {
+  showId: string; live: LocalsLive; deck: LocalsDeck; ledger: LocalsLedger; byPhone: boolean; busy: boolean; run: Run;
 }) {
   const holders = countHolders(deck, ledger);
   return (
@@ -189,6 +200,14 @@ function Table({ showId, live, deck, ledger, busy, run }: {
         busy={busy}
         onFlip={() => run(() => setSwitch(showId, { listOpen: !live.listOpen }))}
       />
+      {byPhone && (
+        <Switch
+          on={live.asksOpen}
+          label="Asking by phone"
+          busy={busy}
+          onFlip={() => run(() => setSwitch(showId, { asksOpen: !live.asksOpen }))}
+        />
+      )}
       {deck.clues.length > 0 && <h3>When a clue comes true, tap it</h3>}
       {deck.clues.map((c) => {
         const proven = ledger.provenClues.includes(c.id);
@@ -248,8 +267,40 @@ function MomentButton({ moment, fired, busy, onFire, onClear }: {
   );
 }
 
-function Roster({ showId, deck, ledger, locals, busy, run }: {
-  showId: string; deck: LocalsDeck; ledger: LocalsLedger; locals: Local[]; busy: boolean; run: Run;
+const STANDING: Record<AskState, string> = {
+  called: 'rolling', worked: 'it worked', failed: 'it failed', told: 'got the secret', shut: 'shut out', free: 'no luck',
+};
+
+/** Who asked whom. Nothing here needs the GM unless a player's phone dies. */
+function Asks({ show, asks, failed, locals, busy, run }: {
+  show: LocalsShow; asks: Ask[]; failed: boolean; locals: Local[]; busy: boolean; run: Run;
+}) {
+  const names = new Map(locals.map((l) => [l.id, l.name]));
+  const latest = [...asks].sort((a, b) => Number(b.askId) - Number(a.askId));
+  return (
+    <details className="page-card">
+      <summary>Who's been asked ({asks.length})</summary>
+      {failed && <p>Asking by phone isn't working. The database rules may need deploying. Play it out loud.</p>}
+      <ul className="room-queue">
+        {latest.map((a) => (
+          <li key={a.id}>
+            <strong>{names.get(a.id) ?? 'Someone who left'}</strong>
+            <span>{a.player}, {findApproach(show, a.approach)?.label ?? a.approach}: {STANDING[a.state]}.</span>
+            {a.state !== 'free' && (
+              <button type="button" className="btn-secondary room-tap" disabled={busy}
+                aria-label={`Let ${names.get(a.id) ?? 'them'} be asked again`} onClick={() => run(() => clearAsk(a.id))}>
+                Let them be asked again
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Roster({ showId, deck, ledger, locals, asks, busy, run }: {
+  showId: string; deck: LocalsDeck; ledger: LocalsLedger; locals: Local[]; asks: Ask[]; busy: boolean; run: Run;
 }) {
   const inRoom = locals.filter((l) => l.status === 'approved');
   const byId = new Map(deck.secrets.map((s) => [s.id, s]));
@@ -278,7 +329,11 @@ function Roster({ showId, deck, ledger, locals, busy, run }: {
                   </button>
                 )}
                 <button type="button" className="btn-secondary room-tap" disabled={busy}
-                  aria-label={`Take ${l.name} off the list`} onClick={() => run(() => sendBackLocal(l))}>
+                  aria-label={`Take ${l.name} off the list`} onClick={() => run(async () => {
+                    await sendBackLocal(l);
+                    // They come back with a new secret, so the old ask is over.
+                    if (asks.some((a) => a.id === l.id)) await clearAsk(l.id);
+                  })}>
                   Take off the list
                 </button>
               </div>

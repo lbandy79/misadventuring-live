@@ -8,13 +8,16 @@
 import { signInAnonymously } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   deleteField,
   doc,
+  getDoc,
   onSnapshot,
   query,
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
   type DocumentReference,
@@ -22,10 +25,13 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../../firebase';
 import { isProven, pickSecret } from './dealing';
+import { canAsk } from './asks';
 import {
   DEFAULT_LIVE,
   EMPTY_LEDGER,
   LOCAL_LIMITS,
+  type Ask,
+  type AskState,
   type DealtSecret,
   type ListedLocal,
   type Local,
@@ -36,6 +42,7 @@ import {
   type LocalsMoment,
   type LocalsSecret,
   type LocalsShow,
+  type Reply,
   type ShowFile,
 } from './types';
 
@@ -48,6 +55,8 @@ const ledgerRef = (showId: string) => doc(db, 'locals-ledger', showId);
 const localRef = (id: string) => doc(db, 'locals', id);
 const listRef = (id: string) => doc(db, 'locals-list', id);
 const secretRef = (id: string) => doc(db, 'locals-secrets', id);
+const askRef = (id: string) => doc(db, 'locals-asks', id);
+const replyRef = (ask: Ask) => doc(db, 'locals-replies', `${ask.id}__${ask.askId}`);
 
 export const buildLocalId = (showId: string, uid: string) => `${showId}__${uid}`;
 
@@ -109,7 +118,79 @@ export async function submitLocal(showId: string, draft: LocalDraft): Promise<vo
   });
 }
 
+export const subscribeToMyAsk = (localId: string, fn: (a: Ask | null) => void, onError: OnError) =>
+  watch<Omit<Ask, 'id'>>(askRef(localId), (a) => fn(a && { ...a, id: localId }), onError);
+
+/** Answers the player. A reply can't be changed or sent twice for one ask. */
+export async function sendReply(ask: Ask, reply: Reply): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error('sendReply: not signed in');
+  await setDoc(replyRef(ask), {
+    showId: ask.showId,
+    localId: ask.id,
+    askId: ask.askId,
+    ownerUid: uid,
+    playerUid: ask.playerUid,
+    pick: reply.pick,
+    line: reply.line === null ? null : reply.line.trim().slice(0, LOCAL_LIMITS.line),
+  });
+}
+
+/** For the guest who wrote it and the player who asked. */
+export const subscribeToReply = (ask: Ask, fn: (r: Reply | null) => void, onError: OnError) =>
+  watch<Reply>(replyRef(ask), fn, onError);
+
 // ─── Players ──────────────────────────────────────────────────────────────────
+
+export function subscribeToAsks(showId: string, fn: (asks: Ask[]) => void, onError: OnError) {
+  return onSnapshot(
+    query(collection(db, 'locals-asks'), where('showId', '==', showId)),
+    (snap) => fn(snap.docs.map((d) => ({ ...(d.data() as Omit<Ask, 'id'>), id: d.id }))),
+    onError,
+  );
+}
+
+/** Starts working on a local. False when another player got there first. */
+export async function startAsk(
+  showId: string,
+  localId: string,
+  player: string,
+  approach: string,
+): Promise<boolean> {
+  const playerUid = auth.currentUser?.uid;
+  if (!playerUid) throw new Error('startAsk: not signed in');
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(askRef(localId));
+    const before = snap.exists() ? ({ ...snap.data(), id: localId } as Ask) : undefined;
+    if (!canAsk(before)) return false;
+    tx.set(askRef(localId), {
+      showId,
+      askId: String(Date.now()),
+      playerUid,
+      player,
+      approach,
+      state: 'called',
+      muted: before?.muted ?? false,
+    });
+    return true;
+  });
+}
+
+export async function moveAsk(localId: string, state: AskState): Promise<void> {
+  await updateDoc(askRef(localId), { state });
+}
+
+/** The player didn't like what this guest wrote. */
+export async function muteLocal(localId: string): Promise<void> {
+  await updateDoc(askRef(localId), { muted: true });
+}
+
+/** Only answers once the player's roll worked (firestore.rules). */
+export async function hearSecret(localId: string): Promise<string> {
+  const snap = await getDoc(secretRef(localId));
+  return snap.exists() ? (snap.data() as DealtSecret).text : '';
+}
+
 
 export function subscribeToList(showId: string, fn: (l: ListedLocal[]) => void, onError: OnError) {
   return onSnapshot(
@@ -154,7 +235,7 @@ export async function uploadShowFile(showId: string, file: ShowFile): Promise<vo
 
 export async function setSwitch(
   showId: string,
-  patch: Partial<Pick<LocalsLive, 'doorsOpen' | 'listOpen'>>,
+  patch: Partial<Pick<LocalsLive, 'doorsOpen' | 'listOpen' | 'asksOpen'>>,
 ): Promise<void> {
   await setDoc(liveRef(showId), patch, { merge: true });
 }
@@ -261,6 +342,11 @@ export async function sendBackLocal(local: Local): Promise<void> {
   batch.delete(secretRef(local.id));
   batch.set(ledgerRef(local.showId), { deals: { [local.id]: deleteField() } }, { merge: true });
   await batch.commit();
+}
+
+/** Lets a local be asked again: a player's phone died, or the GM forgives the crew. */
+export async function clearAsk(localId: string): Promise<void> {
+  await deleteDoc(askRef(localId));
 }
 
 async function setProven(

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import example from '../../../docs/room/example-show.json';
+import { canAsk, endState, repliesFor } from './asks';
+import { isBlocked } from './cleanLine';
 import { COPIES_PER_CLUE, countHolders, isProven, isWriteIn, pickPiece, pickSecret } from './dealing';
-import { EMPTY_LEDGER, type LocalsDeck, type LocalsLedger, type LocalsSecret } from './types';
+import { EMPTY_LEDGER, type Ask, type AskState, type LocalsApproach, type LocalsDeck, type LocalsLedger, type LocalsSecret } from './types';
 import { validateShowFile } from './validateShowFile';
 
 // Shaped like a real night: five clues, two of which lean on tied secrets.
@@ -136,5 +138,52 @@ describe('validateShowFile', () => {
     const result = validateShowFile(make());
     expect(result.file).toBeNull();
     expect(result.problems.join('\n')).toMatch(message);
+  });
+});
+
+describe('isBlocked', () => {
+  it.each([
+    'Get lost.', "Who's asking?", 'What the hell do you want', 'Damn, no.', "I'll kick your butt", 'No!', 'Ask me at 10',
+    'I heard the bells at 7 and 9', 'A big deal. I need a nap.', "Shh! It's a secret...", 'He passed the class', 'Coffee and beer, now!!!',
+    'Look at the cook, good book', 'Sooo not my problem', 'I am a cat', 'We saw a ship', 'vast savvy',
+  ])('lets "%s" through', (line) => expect(isBlocked(line)).toBe(false));
+
+  it.each([
+    'shit', 'sh1t', 's h i t', 's.h.i.t', 'shiiit', 'sh.it', 'f*ck off', 'fuuuck you', 'fuuck', 'fvck', 'fück', '$hit', 'mierda',
+    'go kill yourself', 'call 407-555-0199', 'meet me at www.x.com', 'example.com', 'follow @someone',
+  ])('blocks "%s"', (line) => expect(isBlocked(line)).toBe(true));
+});
+
+describe('asks', () => {
+  const approach = example.show.approaches[1] as LocalsApproach;
+  const ask = (state: AskState): Ask => ({
+    id: 'room-x__u', showId: 'room-x', askId: '1', playerUid: 'p', player: 'Vell', approach: approach.id, state, muted: false,
+  });
+
+  it('ends as told, shut or free', () => {
+    expect(endState(ask('worked'), approach)).toBe('told');
+    expect(endState(ask('failed'), approach)).toBe('shut');
+    expect(endState(ask('failed'), example.show.approaches[0] as LocalsApproach)).toBe('free');
+    expect(endState(ask('called'), approach)).toBe('free');
+  });
+  it('shows replies that fit the roll, and none before it', () => {
+    expect(repliesFor(ask('called'), approach)).toEqual([]);
+    expect(repliesFor(ask('worked'), approach)).toEqual(approach.works.replies);
+    expect(repliesFor(ask('failed'), approach)).toEqual(approach.fails.replies);
+  });
+  it('leaves a local alone once they have talked or walked off', () => {
+    expect(canAsk(undefined)).toBe(true);
+    expect(canAsk(ask('free'))).toBe(true);
+    for (const s of ['called', 'worked', 'failed', 'told', 'shut'] as const) expect(canAsk(ask(s))).toBe(false);
+  });
+  it('explains a broken approach, and still takes a file without any', () => {
+    const { approaches: _a, players: _p, ...plain } = example.show;
+    expect(validateShowFile({ ...example, show: plain }).problems).toEqual([]);
+    const { problems } = validateShowFile({
+      ...example,
+      show: { ...plain, approaches: [{ id: 'charm', label: 'Charm', doing: 'charming you', works: { note: 'x', replies: [] } }] },
+    });
+    expect(problems.join(' ')).toMatch(/works replies needs at least one/);
+    expect(problems.join(' ')).toMatch(/"players" list/);
   });
 });

@@ -6,6 +6,7 @@
 import { carriesClue, isTied } from './dealing';
 import {
   LOCAL_LIMITS,
+  type LocalsApproach,
   type LocalsClue,
   type LocalsMoment,
   type LocalsSecret,
@@ -89,6 +90,32 @@ export function validateShowFile(raw: unknown): ValidatedShowFile {
     if (value === undefined) continue;
     if (HEX.test(value)) show[key] = value;
     else problems.push(`show: "${key}" should look like #a1b2c3.`);
+  }
+
+  if (s.players !== undefined) show.players = texts(s.players, 'show.players', LOCAL_LIMITS.name);
+  if (s.approaches !== undefined) {
+    const outcome = (value: unknown, where: string) => {
+      const o = isObject(value) ? value : {};
+      return { note: text(o, 'note', where, 160), replies: texts(o.replies, `${where} replies`, LOCAL_LIMITS.line) };
+    };
+    show.approaches = list(s.approaches, 'show.approaches').map((a, i): LocalsApproach => {
+      const where = `approach ${typeof a.id === 'string' && a.id ? a.id : `#${i + 1}`}`;
+      const fails = isObject(a.fails) ? a.fails : {};
+      if (fails.shuts !== undefined && typeof fails.shuts !== 'boolean') {
+        problems.push(`${where} fails: "shuts" should be true or false.`);
+      }
+      return {
+        id: text(a, 'id', where, 40),
+        label: text(a, 'label', where, 40),
+        doing: text(a, 'doing', where, 80),
+        works: outcome(a.works, `${where} works`),
+        fails: { ...outcome(a.fails, `${where} fails`), shuts: fails.shuts === true },
+      };
+    });
+    noRepeats(show.approaches.map((a) => a.id), 'show.approaches');
+    if (show.approaches.length > 0 && !show.players) {
+      problems.push('show: "approaches" needs a "players" list too, so guests can see who is asking.');
+    }
   }
 
   const d = raw.deck;

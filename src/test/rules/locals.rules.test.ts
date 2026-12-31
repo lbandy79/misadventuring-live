@@ -153,3 +153,96 @@ describe('GM-only writes', () => {
       setDoc(doc(asAdmin(), 'locals', `${SHOW}__gm-1`), newLocal('x', { ownerUid: null, status: 'approved' })),
     ));
 });
+
+describe('asking a local by phone', () => {
+  const LOCAL = idFor(GUEST);
+  const RIVAL = { uid: 'cast-2', email: 'player2@example.com' };
+  const newAsk = (extra: Record<string, unknown> = {}) => ({
+    showId: SHOW, askId: '100', playerUid: CAST.uid, player: 'Vell', approach: 'charm', state: 'called', muted: false, ...extra,
+  });
+  const reply = (extra: Record<string, unknown> = {}) => ({
+    showId: SHOW, localId: LOCAL, askId: '100', ownerUid: GUEST, playerUid: CAST.uid, pick: 0, line: null, ...extra,
+  });
+  const askRef = (db: ReturnType<typeof anon>, id = LOCAL) => doc(db, 'locals-asks', id);
+  const replyRef = (db: ReturnType<typeof anon>, askId = '100') => doc(db, 'locals-replies', `${LOCAL}__${askId}`);
+
+  beforeEach(async () => {
+    await seed('config', 'cast', { emails: [CAST.email, RIVAL.email] });
+    await seed('locals-live', SHOW, { doorsOpen: true, asksOpen: true });
+    await seed('locals-list', LOCAL, { showId: SHOW, name: 'Marta' });
+    await seed('locals-secrets', LOCAL, { showId: SHOW, ownerUid: GUEST, text: 'shh' });
+  });
+
+  it('lets a player start one, and nobody else', async () => {
+    await assertFails(setDoc(askRef(anon(GUEST)), newAsk({ playerUid: GUEST })));
+    await assertFails(setDoc(askRef(asCast()), newAsk({ playerUid: RIVAL.uid })));
+    await assertFails(setDoc(askRef(asCast()), newAsk({ state: 'worked' })));
+    await assertFails(setDoc(askRef(asCast(), idFor(STRANGER)), newAsk()));
+    await assertSucceeds(setDoc(askRef(asCast()), newAsk()));
+  });
+  it('only while asking is on', async () => {
+    await seed('locals-live', SHOW, { doorsOpen: true });
+    await assertFails(setDoc(askRef(asCast()), newAsk()));
+  });
+  it('goes one step at a time, by the player who started it', async () => {
+    await seed('locals-asks', LOCAL, newAsk());
+    await assertFails(updateDoc(askRef(verified(RIVAL)), { state: 'worked' }));
+    await assertFails(setDoc(askRef(verified(RIVAL)), newAsk({ playerUid: RIVAL.uid, askId: '101' })));
+    await assertFails(updateDoc(askRef(anon(GUEST)), { state: 'failed' }));
+    await assertFails(updateDoc(askRef(asCast()), { state: 'told' }));
+    await assertSucceeds(updateDoc(askRef(asCast()), { state: 'worked' }));
+    await assertFails(updateDoc(askRef(asCast()), { state: 'failed' }));
+    await assertSucceeds(updateDoc(askRef(asCast()), { state: 'told' }));
+    await assertFails(setDoc(askRef(asCast()), newAsk({ askId: '101' })));
+    await assertSucceeds(deleteDoc(askRef(asAdmin())));
+  });
+  it('can be tried again once it is free, and stays muted', async () => {
+    await seed('locals-asks', LOCAL, newAsk({ state: 'free', muted: true }));
+    const again = { playerUid: RIVAL.uid, askId: '101' };
+    await assertFails(setDoc(askRef(verified(RIVAL)), newAsk(again)));
+    await assertSucceeds(setDoc(askRef(verified(RIVAL)), newAsk({ ...again, muted: true })));
+  });
+  it('opens the secret only to the player whose roll worked', async () => {
+    const hear = (db: ReturnType<typeof anon>) => getDoc(doc(db, 'locals-secrets', LOCAL));
+    for (const state of ['called', 'failed', 'shut', 'free']) {
+      await seed('locals-asks', LOCAL, newAsk({ state }));
+      await assertFails(hear(asCast()));
+    }
+    for (const state of ['worked', 'told']) {
+      await seed('locals-asks', LOCAL, newAsk({ state }));
+      await assertSucceeds(hear(asCast()));
+      await assertFails(hear(verified(RIVAL)));
+      await assertFails(hear(anon(STRANGER)));
+    }
+  });
+  it('takes one reply per ask, from the guest, after the roll', async () => {
+    await seed('locals-asks', LOCAL, newAsk());
+    await assertFails(setDoc(replyRef(anon(GUEST)), reply()));
+    await seed('locals-asks', LOCAL, newAsk({ state: 'failed' }));
+    await assertFails(setDoc(replyRef(anon(STRANGER)), reply({ ownerUid: STRANGER })));
+    await assertFails(setDoc(replyRef(anon(GUEST), '99'), reply({ askId: '99' })));
+    await assertFails(setDoc(replyRef(anon(GUEST)), reply({ playerUid: RIVAL.uid })));
+    await assertFails(setDoc(replyRef(anon(GUEST)), reply({ pick: null, line: 'x'.repeat(81) })));
+    await assertFails(setDoc(replyRef(anon(GUEST)), reply({ line: 'both' })));
+    await assertSucceeds(setDoc(replyRef(anon(GUEST)), reply({ pick: null, line: 'Get lost.' })));
+    await assertFails(setDoc(replyRef(anon(GUEST)), reply()));
+  });
+  it('takes only ready-made replies from a muted guest', async () => {
+    await seed('locals-asks', LOCAL, newAsk({ state: 'worked', muted: true }));
+    await assertFails(setDoc(replyRef(anon(GUEST)), reply({ pick: null, line: 'Hi' })));
+    await assertSucceeds(setDoc(replyRef(anon(GUEST)), reply()));
+  });
+  it('shows a reply to its writer, its player and the GM', async () => {
+    await assertSucceeds(getDoc(replyRef(asCast())));
+    await seed('locals-replies', `${LOCAL}__100`, reply());
+    for (const db of [asCast(), anon(GUEST), asAdmin()]) await assertSucceeds(getDoc(replyRef(db)));
+    for (const db of [verified(RIVAL), anon(STRANGER), asNobody()]) await assertFails(getDoc(replyRef(db)));
+    await assertFails(getDocs(query(collection(asCast(), 'locals-replies'), where('playerUid', '==', CAST.uid))));
+  });
+  it('shows asks to the cast and to the guest being asked', async () => {
+    await seed('locals-asks', LOCAL, newAsk());
+    await assertSucceeds(getDocs(query(collection(asCast(), 'locals-asks'), where('showId', '==', SHOW))));
+    await assertSucceeds(getDoc(askRef(anon(GUEST))));
+    await assertFails(getDoc(askRef(anon(STRANGER))));
+  });
+});

@@ -34,6 +34,26 @@
 .room-proven { margin: 0.75rem 0 0; font-family: var(--font-display); font-size: 1.3rem; }
 .room-rule { font-style: italic; }
 
+/* Talking to a local */
+.room-ask { margin-bottom: 1.5rem; padding: 1rem; background: var(--paper-warm); border: 4px solid var(--ink-black); border-radius: 4px; }
+.room-ask h2 { margin-top: 0; }
+.room-reply { margin: 0.5rem 0; white-space: normal; }
+.room-said { margin: 1rem 0; font-size: 1.5rem; line-height: 1.3; overflow-wrap: anywhere; }
+.room-name {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.room-name strong { text-decoration: underline; }
+.room-standing { font-style: italic; }
+
 /* Lists */
 .room-list,
 .room-queue { list-style: none; margin: 0 0 1rem; padding: 0; }

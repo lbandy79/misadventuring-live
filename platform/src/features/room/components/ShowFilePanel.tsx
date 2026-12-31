@@ -52,7 +52,10 @@ export function ShowFilePanel({ showId, file, dealt }: { showId: string; file: S
         <>
           <p>
             {ready.show.showName}: {ready.show.jobs.length} jobs, {ready.show.wants.length} wants,{' '}
-            {ready.deck.secrets.length} secrets, {ready.deck.secrets.filter((s) => !s.isTrue).length} of them false.
+            {ready.deck.secrets.length} secrets, {ready.deck.secrets.filter((s) => !s.isTrue).length} of them false.{' '}
+            {ready.show.approaches?.length
+              ? `Players can ask by phone, ${ready.show.approaches.length} ways.`
+              : 'No approaches, so players ask out loud.'}
           </p>
           {dealt > 0 && <p>{dealt} secrets are already dealt. Those guests keep the old wording.</p>}
           <button type="button" className="btn-primary btn-block room-tap"

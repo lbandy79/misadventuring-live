@@ -14,6 +14,7 @@ import {
   type LocalsShow,
 } from '@mtp/lib/locals';
 import { useSubscription } from '../useSubscription';
+import { AskPanel } from './AskPanel';
 import { DraftForm } from './DraftForm';
 import { MomentScreen } from './MomentScreen';
 import { RoomNotice, RoomShell } from './RoomShell';
@@ -73,6 +74,9 @@ export function GuestPage() {
   return (
     <RoomShell show={show.value}>
       <MomentScreen showId={showId} moment={live.value.moment} phoneKey={uid} />
+      {!!show.value.approaches?.length && local.value?.status === 'approved' && (
+        <AskPanel localId={local.value.id} show={show.value} />
+      )}
       <MyLocal
         showId={showId}
         show={show.value}

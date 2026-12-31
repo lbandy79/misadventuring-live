@@ -7,6 +7,23 @@
     "species": ["Human", "Gull", "Large crab"],
     "jobs": ["Fishmonger", "Lamp lighter", "Night guard", "Tea seller"],
     "wants": ["A quiet night", "One big tip", "Somebody to remember my name"],
+    "players": ["Vell", "Old Tam"],
+    "approaches": [
+      {
+        "id": "charm",
+        "label": "Charm",
+        "doing": "trying to charm you",
+        "works": { "note": "They tell you their secret.", "replies": ["Oh, go on then.", "You didn't hear it from me."] },
+        "fails": { "note": "No harm done. Try again later.", "replies": ["Nice try.", "Does that usually work?"] }
+      },
+      {
+        "id": "threaten",
+        "label": "Threaten",
+        "doing": "threatening you",
+        "works": { "note": "They tell you their secret, and they owe you a favor.", "replies": ["All right! All right.", "Just don't touch the fish."] },
+        "fails": { "note": "They're done with the whole crew.", "replies": ["Get lost.", "Guards!"], "shuts": true }
+      }
+    ],
     "accent": "#00698f",
     "accentInk": "#ffffff"
   },
