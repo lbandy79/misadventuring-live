@@ -24,6 +24,11 @@ describe('resolveJoinTarget', () => {
     expect(resolveJoinTarget('greenoaks-2026-11-28', lookups)).toBe('/shows/green-oaks/join');
   });
 
+  it('sends a room to its own page without needing it registered', () => {
+    expect(resolveJoinTarget('room-2027-01-16', lookups)).toBe('/room/room-2027-01-16');
+    expect(resolveJoinTarget('room-/../admin', lookups)).toBe('/');
+  });
+
   it('accepts a registry show id directly, using its audienceMode', () => {
     expect(resolveJoinTarget('green-oaks', lookups)).toBe('/shows/green-oaks/join');
     expect(resolveJoinTarget('monster-of-the-week', lookups)).toBe('/live-monster');

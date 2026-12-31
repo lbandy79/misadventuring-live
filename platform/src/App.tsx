@@ -47,11 +47,12 @@ import SbpCharacterSheetPage from './pages/labs/SbpCharacterSheetPage';
 import JoinRedirectPage from './pages/JoinRedirectPage';
 import CastingPage from './pages/CastingPage';
 import { PhoneScreenPage } from './features/big-screen';
+import { GmPage, GuestPage, PlayersPage } from './features/room';
 
 export default function App() {
   const location = useLocation();
-  // Live-monster routes (audience + projector) and the GM spotlight skip all marketing chrome.
-  const isDisplay = /\/shows\/[^/]+\/display|\/live-monster(\/|$)|^\/admin\/spotlight\/?$/.test(location.pathname);
+  // Live-monster routes (audience + projector), the room and the GM spotlight skip all marketing chrome.
+  const isDisplay = /\/shows\/[^/]+\/display|\/live-monster(\/|$)|^\/admin\/spotlight\/?$|^\/room\//.test(location.pathname);
   const { isAdmin, isCast } = useAuth();
 
   return (
@@ -93,6 +94,9 @@ export default function App() {
           <Route path="/live-monster/display" element={<LiveMonsterDisplayPage />} />
           <Route path="/live-monster" element={<LiveMonsterAudiencePage />} />
           <Route path="/admin/spotlight" element={<WriteInSpotlightPage />} />
+          <Route path="/room/:showId" element={<GuestPage />} />
+          <Route path="/room/:showId/players" element={<PlayersPage />} />
+          <Route path="/room/:showId/gm" element={<GmPage />} />
         </Routes>
       ) : (
         <main className="platform-main">

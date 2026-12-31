@@ -603,6 +603,145 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ── The room (guests' locals, src/lib/locals) ───────────────────
+    // Guests make a local; the GM approves it, which puts it on the
+    // players' list and deals it one secret. Doc ids are {showId}__{uid},
+    // so a phone gets one local per show and can find its own secret.
+    function ownsLocal(localId) {
+      return isSignedIn() && localId.matches('[^_]+__' + request.auth.uid);
+    }
+    function shortText(value, max) {
+      return value is string && value.size() >= 1 && value.size() <= max;
+    }
+
+    // What guests may read (dropdowns, copy) and tonight's switches.
+    match /locals-shows/{showId} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+    match /locals-live/{showId} {
+      allow get: if true;
+      allow list, write: if isAdmin();
+    }
+
+    // Every secret, and who holds which. Never readable by guests or cast.
+    match /locals-decks/{showId} {
+      allow read, write: if isAdmin();
+    }
+    match /locals-ledger/{showId} {
+      allow read, write: if isAdmin();
+    }
+
+    // A guest's own local, want included. New ones only while the doors are
+    // open. Once sent it is locked, so the text can't change between the GM
+    // reading it and letting it in. One that was sent back can be tried
+    // again at any time.
+    match /locals/{localId} {
+      function validLocal() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+            'showId', 'ownerUid', 'name', 'species', 'job', 'want', 'status', 'createdAt'])
+          && d.showId is string
+          && localId == d.showId + '__' + request.auth.uid
+          && d.ownerUid == request.auth.uid
+          && shortText(d.name, 40)
+          && shortText(d.species, 40)
+          && shortText(d.job, 60)
+          && shortText(d.want, 120)
+          && d.status == 'pending'
+          && d.createdAt is number;
+      }
+      function doorsOpen(showId) {
+        return get(/databases/$(database)/documents/locals-live/$(showId)).data.doorsOpen == true;
+      }
+      allow get: if isAdmin() || ownsLocal(localId);
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin()
+        || (ownsLocal(localId) && validLocal() && doorsOpen(request.resource.data.showId));
+      allow update: if isAdmin()
+        || (ownsLocal(localId) && validLocal() && resource.data.status == 'returned');
+    }
+
+    // The players' list: approved names only, no wants and no secrets.
+    match /locals-list/{localId} {
+      allow read: if isCast() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // The one secret dealt to a local.
+    match /locals-secrets/{localId} {
+      function talkedToMe() {
+        let ask = get(/databases/$(database)/documents/locals-asks/$(localId)).data;
+        return ask.playerUid == request.auth.uid && ask.state in ['worked', 'told'];
+      }
+      allow get: if isAdmin() || ownsLocal(localId) || (isCast() && talkedToMe());
+      allow list, write: if isAdmin();
+    }
+
+    // A player working on a local: one at a time, because the doc id is the
+    // local's. The player moves it along (they roll a real die); the guest
+    // only answers, in locals-replies. Deleting it is the GM's reset.
+    match /locals-asks/{localId} {
+      function isPlayer() { return isCast() || isAdmin(); }
+      function validAsk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['showId', 'askId', 'playerUid', 'player', 'approach', 'state', 'muted'])
+          && d.playerUid == request.auth.uid
+          && d.askId is string && d.askId.matches('[0-9]{1,16}')
+          && shortText(d.player, 40)
+          && shortText(d.approach, 40)
+          && d.state == 'called'
+          && d.muted is bool
+          && get(/databases/$(database)/documents/locals-list/$(localId)).data.showId == d.showId
+          && get(/databases/$(database)/documents/locals-live/$(d.showId)).data.asksOpen == true;
+      }
+      function changes() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function nextState() {
+        let was = resource.data.state;
+        let now = request.resource.data.state;
+        return (was == 'called' && now in ['worked', 'failed', 'free'])
+          || (was == 'worked' && now == 'told')
+          || (was == 'failed' && now in ['shut', 'free']);
+      }
+      allow get: if isPlayer() || ownsLocal(localId);
+      allow list: if isPlayer();
+      allow create: if isPlayer() && validAsk();
+      allow update: if isPlayer() && (
+        (resource.data.state == 'free' && validAsk()
+          && request.resource.data.muted == resource.data.muted
+          && request.resource.data.askId != resource.data.askId)
+        || (resource.data.playerUid == request.auth.uid
+          && ((changes().hasOnly(['state']) && nextState())
+            || (changes().hasOnly(['muted']) && request.resource.data.muted == true))));
+      allow delete: if isAdmin();
+    }
+
+    // What the local said back. A written line skips the GM, so it goes to
+    // the one player who asked and nobody else, once per ask.
+    match /locals-replies/{replyId} {
+      function validReply() {
+        let d = request.resource.data;
+        let ask = get(/databases/$(database)/documents/locals-asks/$(d.localId)).data;
+        return d.keys().hasOnly(['showId', 'localId', 'askId', 'ownerUid', 'playerUid', 'pick', 'line'])
+          && ownsLocal(d.localId)
+          && replyId == d.localId + '__' + ask.askId
+          && d.askId == ask.askId
+          && d.showId == ask.showId
+          && d.ownerUid == request.auth.uid
+          && d.playerUid == ask.playerUid
+          && ask.state in ['worked', 'failed']
+          && ((d.line == null && d.pick is int && d.pick >= 0 && d.pick < 50)
+            || (d.pick == null && shortText(d.line, 80) && ask.muted == false));
+      }
+      allow get: if isAdmin() || (isSignedIn() && (resource == null
+        || resource.data.ownerUid == request.auth.uid
+        || resource.data.playerUid == request.auth.uid));
+      allow list, update, delete: if isAdmin();
+      allow create: if validReply();
+    }
+
     // Default deny — anything not matched above is locked.
     match /{document=**} {
       allow read, write: if false;

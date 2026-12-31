@@ -10,11 +10,15 @@
 
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useShow, resolveJoinTarget } from '@mtp/lib';
+import { useFirebaseDoc, useShow, resolveJoinTarget, type PlatformConfig } from '@mtp/lib';
 import { getMonsterConfig } from '@mtp/data/liveMonster';
 
 export default function JoinRedirectPage() {
-  const { showId, isLoading, allShows } = useShow();
+  const { allShows } = useShow();
+  // Read directly, not through useShow: that falls back to a default show
+  // when the doc can't be read, which on bad wifi would send the whole room
+  // to the wrong page. No answer means keep looking until there is one.
+  const { data: platform } = useFirebaseDoc<PlatformConfig>('config', 'platform');
   const [npcEpisodes, setNpcEpisodes] = useState<Record<string, string> | null>(null);
 
   // Episode ids for npc-creation shows live in their system JSON, so load
@@ -39,7 +43,7 @@ export default function JoinRedirectPage() {
     return () => { cancelled = true; };
   }, [allShows]);
 
-  if (isLoading || !npcEpisodes) {
+  if (!platform || !npcEpisodes) {
     return (
       <section className="page-card join-page">
         <p className="join-loading">Finding tonight's show…</p>
@@ -47,7 +51,7 @@ export default function JoinRedirectPage() {
     );
   }
 
-  const target = resolveJoinTarget(showId, {
+  const target = resolveJoinTarget(platform.currentShowId, {
     shows: allShows,
     hasMonsterConfig: (id) => getMonsterConfig(id) !== null,
     npcEpisodes,

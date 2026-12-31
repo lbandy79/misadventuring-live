@@ -51,6 +51,9 @@ Gates below are client-side page checks. The real access control is the Firestor
 | `/shows/mad-libs-honey-heist/join` | redirect → `/join` | public | n/a |
 | `/shows/:showId/recap`, `/recap/:showId` | `RecapPage` | public | `recapApi.ts`: `npcs`, `reservations`, live monster session + bystanders |
 | `/shows/:showId/display` | `MadLibsDisplayPage` (no chrome) | projector | `npcs` (showOnDisplay), `beats` (approved), `world-selections`, mad-lib collections |
+| `/room/:showId` | `features/room` `GuestPage` (no chrome) | public, anonymous auth | own `locals`, own `locals-secrets`, own `locals-asks`, own `locals-replies`, `locals-shows`, `locals-live` |
+| `/room/:showId/players` | `features/room` `PlayersPage` (no chrome) | cast | `locals-list`, `locals-asks`, own `locals-replies`, `locals-secrets` they earned, `locals-live`, `locals-shows` |
+| `/room/:showId/gm` | `features/room` `GmPage` (no chrome) | admin | all `locals*`, `config/platform` |
 | `/live-monster` | `LiveMonsterAudiencePage` (no chrome) | public | `live-monster-session`, `live-monster-*-votes`, `live-bystander-submissions` |
 | `/live-monster/display` | `LiveMonsterDisplayPage` (no chrome) | projector | same, read-only |
 | `/admin/spotlight` | `WriteInSpotlightPage` (no chrome) | admin | write-in queue, bystanders |
@@ -202,6 +205,8 @@ Top 10, ranked by risk, security first.
 9. **Red baseline:** 18 failing tests and 32 + 21 type errors, all pre-existing. New breakage hides in the noise. No linter.
 10. **Dead reservation system and legacy app** still compiled into the root build and imported by `recapApi.ts`, plus tracked `dist/` files and root JSON duplicates. Raises the cost of every change and the chance of editing the wrong copy.
 
+Also noted, not ranked: `src/firebase.ts` writes `test/connection-test` on every page load, for every visitor. It counts against the free plan's 20,000 daily writes and does nothing for users.
+
 ---
 
 ## Proposed migration order
@@ -244,6 +249,15 @@ Green Oaks already has a show (`src/lib/shows/green-oaks.show.ts`, `id: green-oa
 - Copy: `showConfig.bigScreen` in the system JSON.
 - Previews without Firestore: `/shows/green-oaks/display?demo=townies&n=12`, `?demo=both&t=9&n=6`.
 - Tests: `src/test/components/BigScreen.test.tsx`, `src/test/components/screenMode.test.ts`.
+
+**The room** (`platform/src/features/room/`, Dec 2026): guests make a local and hold a secret, players carry the list, the GM runs it from one page. Not Green Oaks, and not tied to any show. How to run it: `docs/room/README.md`.
+- Config is **not** in `src/systems/`. The repo is public and that JSON ships to every phone, so each night is a file the GM uploads: `locals-shows/{showId}` (guest-readable) and `locals-decks/{showId}` (admin only). Checked by `validateShowFile.ts`.
+- Any `currentShowId` starting with `room-` is a room. No show registry entry is needed; `/join` forwards to `/room/<id>`.
+- Data: `src/lib/locals/` (`localsApi.ts`, pure `dealing.ts`). A guest's want and secret live in owner-and-admin docs, never on the players' list. Approving a local deals its secret in the same transaction.
+- Players can work on a local by phone when the show file has `approaches`. State machine: `types.ts` `AskState`, enforced in rules. A guest's written line reaches one player without GM approval (Luke's call, Dec 31 2026), through `cleanLine.ts` on both phones. The filter is client-side, so rules only cap its length and who can read it.
+- It does not touch `npcs`, `beats`, `/admin` or the Rumor Mill.
+- Not enforced in rules: that a species, job or want came from the dropdown. The GM reads write-ins before they reach the players.
+- Tests: `src/lib/locals/locals.test.ts`, `src/test/rules/locals.rules.test.ts`.
 
 **Bingo** (`platform/src/features/bingo/`, not built; Luke chose the Rumor Mill only for Nov 28):
 - Config: `showConfig.bingo.squares` (pool of strings) and card size in the system JSON.

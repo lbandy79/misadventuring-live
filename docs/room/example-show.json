@@ -1,0 +1,51 @@
+{
+  "show": {
+    "showName": "Night at the Harbor Market",
+    "title": "Who are you tonight?",
+    "intro": "The harbor market is open late, and everybody here knows something. Make yourself a local.",
+    "rule": "If a player helps you with your want, or makes you believe they will, tell them your secret.",
+    "species": ["Human", "Gull", "Large crab"],
+    "jobs": ["Fishmonger", "Lamp lighter", "Night guard", "Tea seller"],
+    "wants": ["A quiet night", "One big tip", "Somebody to remember my name"],
+    "players": ["Vell", "Old Tam"],
+    "approaches": [
+      {
+        "id": "charm",
+        "label": "Charm",
+        "doing": "trying to charm you",
+        "works": { "note": "They tell you their secret.", "replies": ["Oh, go on then.", "You didn't hear it from me."] },
+        "fails": { "note": "No harm done. Try again later.", "replies": ["Nice try.", "Does that usually work?"] }
+      },
+      {
+        "id": "threaten",
+        "label": "Threaten",
+        "doing": "threatening you",
+        "works": { "note": "They tell you their secret, and they owe you a favor.", "replies": ["All right! All right.", "Just don't touch the fish."] },
+        "fails": { "note": "They're done with the whole crew.", "replies": ["Get lost.", "Guards!"], "shuts": true }
+      }
+    ],
+    "accent": "#00698f",
+    "accentInk": "#ffffff"
+  },
+  "deck": {
+    "clues": [
+      { "id": "who", "label": "Who took the bell" },
+      { "id": "where", "label": "Where it is hidden" }
+    ],
+    "secrets": [
+      { "id": "1", "text": "You saw the mayor carrying something heavy under a coat.", "isTrue": true, "clue": "who" },
+      { "id": "2", "text": "Someone paid you not to look inside the bait shed.", "isTrue": true, "clue": "where" },
+      { "id": "3", "text": "You lit the lamps by the bait shed. Somebody put them out again.", "isTrue": true, "clue": "where", "job": "Lamp lighter" },
+      { "id": "4", "text": "The bell was never real. You'd swear to it.", "isTrue": false },
+      { "id": "5", "text": "You have been selling the same fish for three days.", "isTrue": true }
+    ],
+    "moments": [
+      {
+        "id": "bell",
+        "label": "The bell rings",
+        "title": "You hear the bell.",
+        "pieces": ["It is under the water.", "It is right behind you.", "It rings your name."]
+      }
+    ]
+  }
+}

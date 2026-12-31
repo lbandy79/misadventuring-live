@@ -22,6 +22,11 @@ export interface JoinLookups {
 }
 
 export const LIVE_MONSTER_PATH = '/live-monster';
+/**
+ * Guests' locals (platform/src/features/room). Any id that starts with
+ * `room-` is one of these, so a new night needs no code: `room-2027-01-16`.
+ */
+export const ROOM_ID = /^room-[a-z0-9-]+$/;
 /** No phone experience is running — the landing page pitches the next show. */
 export const JOIN_FALLBACK_PATH = '/';
 
@@ -32,6 +37,8 @@ export function resolveJoinTarget(currentShowId: string | undefined, lookups: Jo
   if (direct) return pathForShow(direct);
 
   if (lookups.hasMonsterConfig(currentShowId)) return LIVE_MONSTER_PATH;
+
+  if (ROOM_ID.test(currentShowId)) return `/room/${currentShowId}`;
 
   const npcShowId = lookups.npcEpisodes[currentShowId];
   if (npcShowId) return `/shows/${npcShowId}/join`;
